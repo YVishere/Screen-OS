@@ -1,0 +1,6 @@
+board:
+  name: nu_f767zi_bsp
+  full_name: Nucleo F767ZI
+  vendor: st
+  socs:
+    - name: stm32f767xx

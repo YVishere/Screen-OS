@@ -1,0 +1,17 @@
+identifier: nu_l432kc_bsp
+name: ST Nucleo L432KC
+type: mcu
+arch: arm
+toolchain:
+  - zephyr
+  - gnuarmemb
+ram: 64
+flash: 256
+supported:
+  - nvs
+  - pwm
+  - can
+  - crc
+  - counter
+  - spi
+vendor: st
