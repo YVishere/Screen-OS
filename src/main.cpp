@@ -12,6 +12,8 @@ LOG_MODULE_REGISTER(main, LOG_LEVEL_INF);
 
 #define JOYSTICK_CHANGE_THRESHOLD 100
 #define LOOP_DELAY_MS             10
+#define DISPLAY_STACK_SIZE        2048
+#define DISPLAY_PRIORITY          10
 
 struct JoystickPositions {
     int joy1H;
@@ -77,8 +79,6 @@ static void reportButtonChanges() {
 static void runDebugLoop() {
     static uint8_t expanderInputs = readButtonIoExpander();
 
-    rotateColors();
-
     if (buttonIoExpanderIntFlag) {
         expanderInputs = readButtonIoExpander();
     }
@@ -86,6 +86,16 @@ static void runDebugLoop() {
     reportJoystickMovement(expanderInputs);
     reportButtonChanges();
 }
+
+static void runDisplayLoop(void *, void *, void *) {
+    while (true) {
+        rotateColors();
+        k_msleep(LOOP_DELAY_MS);
+    }
+}
+
+K_THREAD_DEFINE(displayThread, DISPLAY_STACK_SIZE, runDisplayLoop, nullptr, nullptr, nullptr,
+                DISPLAY_PRIORITY, 0, SYS_FOREVER_MS);
 
 int main() {
     initIO();
@@ -97,6 +107,10 @@ int main() {
     } else {
         initDisplay(true);
     }
+
+#if DEBUG_LOOP
+    k_thread_start(displayThread);
+#endif
 
     while (true) {
 #if DEBUG_LOOP
