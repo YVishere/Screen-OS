@@ -1,0 +1,6 @@
+# Copyright (c) 2023-2025 Espressif Systems (Shanghai) Co., Ltd.
+# SPDX-License-Identifier: Apache-2.0
+
+config BOARD_DEVKIT_ESP32
+	select SOC_ESP32_WROOM_32UE_N4
+	select SOC_ESP32_PROCPU if BOARD_DEVKIT_ESP32_ESP32_PROCPU

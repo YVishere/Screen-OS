@@ -1,0 +1,6 @@
+board:
+  name: devkit_esp32
+  full_name: ESP32-DevKitC-32E
+  vendor: espressif
+  socs:
+  - name: esp32

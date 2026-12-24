@@ -1,43 +1,35 @@
 #ifndef __IO_MANAGEMENT_H__
 #define __IO_MANAGEMENT_H__
 
-#include <Arduino.h>
-#include <Wire.h>
+#include <stdint.h>
 
-// Macros for pins
-#define BUTTON_IO_ADDR  0x27
+#include <zephyr/drivers/adc.h>
+#include <zephyr/drivers/gpio.h>
 
-#define IO_RESET_PIN    17
-#define BUTTON_IO_INT   16
+#define ZEPHYR_USER_NODE DT_PATH(zephyr_user)
 
-#define JOY1_V          33    
-#define JOY1_H          25
-#define JOY2_V          26
-#define JOY2_H          27
+static const struct adc_dt_spec JOY1_H = ADC_DT_SPEC_GET_BY_NAME(ZEPHYR_USER_NODE, joy1_h);
+static const struct adc_dt_spec JOY1_V = ADC_DT_SPEC_GET_BY_NAME(ZEPHYR_USER_NODE, joy1_v);
+static const struct adc_dt_spec JOY2_H = ADC_DT_SPEC_GET_BY_NAME(ZEPHYR_USER_NODE, joy2_h);
+static const struct adc_dt_spec JOY2_V = ADC_DT_SPEC_GET_BY_NAME(ZEPHYR_USER_NODE, joy2_v);
 
-#define SD_DET          35
+static const struct gpio_dt_spec JOY1_BUTTON = GPIO_DT_SPEC_GET(ZEPHYR_USER_NODE, joy1_button_gpios);
+static const struct gpio_dt_spec JOY2_BUTTON = GPIO_DT_SPEC_GET(ZEPHYR_USER_NODE, joy2_button_gpios);
+static const struct gpio_dt_spec SW_OK = GPIO_DT_SPEC_GET(ZEPHYR_USER_NODE, sw_ok_gpios);
+static const struct gpio_dt_spec SW_BACK = GPIO_DT_SPEC_GET(ZEPHYR_USER_NODE, sw_back_gpios);
+static const struct gpio_dt_spec SD_DETECT = GPIO_DT_SPEC_GET(ZEPHYR_USER_NODE, sd_detect_gpios);
 
-#define JOY1_BUTTON     0
-#define JOY2_BUTTON     34
-#define SW_OK           36
-#define SW_BACK         39
-
-typedef enum{
+typedef enum {
     BUTTON_PRESSED,
     BUTTON_RELEASED
 } ButtonState;
 
 extern volatile bool buttonIoExpanderIntFlag;
-extern volatile bool miscIoExpanderIntFlag;
 
-// initialize digital and analog pins, and timer to read pins
 void initIO();
-
-void setDir();
 uint8_t readButtonIoExpander();
-uint8_t readSDStatus();
-
-// ISR to read digital and analog inputs
-void IRAM_ATTR buttonIoExpanderISR();
+ButtonState readButton(const struct gpio_dt_spec &button);
+bool isSdCardDetected();
+int readJoystickAxis(const struct adc_dt_spec &axis);
 
 #endif

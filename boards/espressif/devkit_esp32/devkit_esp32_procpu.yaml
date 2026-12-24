@@ -1,0 +1,24 @@
+identifier: devkit_esp32/esp32/procpu
+name: ESP32-DevKitC-32E PROCPU
+type: mcu
+arch: xtensa
+toolchain:
+  - zephyr
+supported:
+  - adc
+  - dac
+  - gpio
+  - i2c
+  - i2s
+  - watchdog
+  - uart
+  - nvs
+  - pwm
+  - spi
+  - counter
+  - entropy
+  - input
+  - crypto
+  - retained_mem
+  - netif:wifi
+vendor: espressif

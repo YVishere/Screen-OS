@@ -10,8 +10,8 @@ target_include_directories(app
 
 target_sources(app 
     PRIVATE 
-        src/display.cpp
+        src/main.cpp
         src/IOManagement.cpp
-        inc/main.cpp
-        inc/SD_intf.cpp
+        src/display.cpp
+        src/SD_intf.cpp
 )

@@ -1,21 +1,17 @@
 #ifndef DISPLAY_H
 #define DISPLAY_H
 
-#include <SPI.h>
+#include <stdint.h>
 
-#include <FS.h>
-#include <SD.h>
-
-#include <TFT_eSPI.h>
-
-#define HEIGHT 320
-#define WIDTH 480
-
-
-extern const char* ANIM_FILEPATH;
+#define TFT_RED     0xF800
+#define TFT_GREEN   0x07E0
+#define TFT_BLUE    0x001F
+#define TFT_YELLOW  0xFFE0
+#define TFT_CYAN    0x07FF
+#define TFT_MAGENTA 0xF81F
 
 void initDisplay(bool SD_enable = true);
+void fillScreen(uint16_t color);
 void rotateColors();
-
 
 #endif

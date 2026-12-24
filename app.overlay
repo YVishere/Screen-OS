@@ -1,0 +1,138 @@
+#include <zephyr/dt-bindings/adc/adc.h>
+#include <zephyr/dt-bindings/gpio/gpio.h>
+#include <zephyr/dt-bindings/mipi_dbi/mipi_dbi.h>
+
+/ {
+	chosen {
+		zephyr,display = &tft;
+	};
+
+	zephyr,user {
+		io-channels = <&adc1 8>, <&adc0 5>, <&adc1 7>, <&adc1 9>;
+		io-channel-names = "joy1_h", "joy1_v", "joy2_h", "joy2_v";
+		joy1-button-gpios = <&gpio0 0 GPIO_ACTIVE_LOW>;
+		joy2-button-gpios = <&gpio1 2 GPIO_ACTIVE_LOW>;
+		sw-ok-gpios = <&gpio1 4 GPIO_ACTIVE_LOW>;
+		sw-back-gpios = <&gpio1 7 GPIO_ACTIVE_LOW>;
+		sd-detect-gpios = <&gpio1 3 GPIO_ACTIVE_HIGH>;
+		expander-int-gpios = <&gpio0 16 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+	};
+
+	mipi_dbi {
+		compatible = "zephyr,mipi-dbi-spi";
+		spi-dev = <&spi3>;
+		dc-gpios = <&gpio1 0 GPIO_ACTIVE_HIGH>;
+		reset-gpios = <&gpio0 17 GPIO_ACTIVE_LOW>;
+		write-only;
+		#address-cells = <1>;
+		#size-cells = <0>;
+
+		tft: st7796s@0 {
+			compatible = "sitronix,st7796s";
+			reg = <0>;
+			mipi-max-frequency = <27000000>;
+			mipi-mode = "MIPI_DBI_MODE_SPI_4WIRE";
+			width = <480>;
+			height = <320>;
+			madctl = <0x28>;
+			rgb-is-inverted;
+			invert-mode = "1-dot";
+			dfc = [80 02 3b];
+			pwr2 = <0x06>;
+			pwr3 = <0xa7>;
+			vcmpctl = <0x18>;
+			doca = [40 8a 00 00 29 19 a5 33];
+			pgc = [f0 09 0b 06 04 15 2f 54 42 3c 17 14 18 1b];
+			ngc = [e0 09 0b 06 04 03 2b 43 42 3b 16 14 17 1b];
+		};
+	};
+};
+
+&spim3_default {
+	group1 {
+		pinmux = <SPIM3_MISO_GPIO19>, <SPIM3_SCLK_GPIO18>;
+	};
+};
+
+&spi2 {
+	status = "disabled";
+};
+
+&spi3 {
+	cs-gpios = <&gpio0 5 GPIO_ACTIVE_LOW>, <&gpio0 5 GPIO_ACTIVE_LOW>;
+
+	tft_sd: sdhc@1 {
+		compatible = "zephyr,sdhc-spi-slot";
+		reg = <1>;
+		spi-max-frequency = <4000000>;
+		status = "okay";
+
+		sdmmc {
+			compatible = "zephyr,sdmmc-disk";
+			disk-name = "SD2";
+			status = "okay";
+		};
+	};
+};
+
+&sdhc1 {
+	status = "okay";
+	max-bus-freq = <20000000>;
+	bus-width = <4>;
+	clk-pin = <14>;
+	cmd-pin = <15>;
+	d0-pin = <2>;
+	d1-pin = <4>;
+	d2-pin = <12>;
+	d3-pin = <13>;
+
+	sdmmc {
+		compatible = "zephyr,sdmmc-disk";
+		disk-name = "SD";
+		status = "okay";
+	};
+};
+
+&adc0 {
+	status = "okay";
+	#address-cells = <1>;
+	#size-cells = <0>;
+
+	channel@5 {
+		reg = <5>;
+		zephyr,gain = "ADC_GAIN_1_4";
+		zephyr,reference = "ADC_REF_INTERNAL";
+		zephyr,acquisition-time = <ADC_ACQ_TIME_DEFAULT>;
+		zephyr,resolution = <12>;
+	};
+};
+
+&adc1 {
+	status = "okay";
+	#address-cells = <1>;
+	#size-cells = <0>;
+
+	channel@7 {
+		reg = <7>;
+		zephyr,gain = "ADC_GAIN_1_4";
+		zephyr,reference = "ADC_REF_INTERNAL";
+		zephyr,acquisition-time = <ADC_ACQ_TIME_DEFAULT>;
+		zephyr,resolution = <12>;
+	};
+
+	channel@8 {
+		reg = <8>;
+		zephyr,gain = "ADC_GAIN_1_4";
+		zephyr,reference = "ADC_REF_INTERNAL";
+		zephyr,acquisition-time = <ADC_ACQ_TIME_DEFAULT>;
+		zephyr,resolution = <12>;
+	};
+
+	channel@9 {
+		reg = <9>;
+		zephyr,gain = "ADC_GAIN_1_4";
+		zephyr,reference = "ADC_REF_INTERNAL";
+		zephyr,acquisition-time = <ADC_ACQ_TIME_DEFAULT>;
+		zephyr,resolution = <12>;
+	};
+};

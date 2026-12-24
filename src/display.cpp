@@ -1,75 +1,64 @@
 #include "display.h"
+#include "SD_intf.h"
 
-TFT_eSPI tft = TFT_eSPI();
+#include <zephyr/device.h>
+#include <zephyr/drivers/display.h>
+#include <zephyr/logging/log.h>
+#include <zephyr/sys/byteorder.h>
+#include <zephyr/sys/util.h>
 
-//Array of random colors to cycle through
-uint16_t colors[] = {TFT_RED, TFT_GREEN, TFT_BLUE, TFT_YELLOW, TFT_CYAN, TFT_MAGENTA};
+LOG_MODULE_REGISTER(display, LOG_LEVEL_INF);
 
-void rotateColors() {
-  static uint8_t colorIndex = 0;
-  tft.fillScreen(colors[colorIndex]);
-  colorIndex = (colorIndex + 1) % (sizeof(colors) / sizeof(colors[0]));
+#define SCREEN_WIDTH  DT_PROP(DT_CHOSEN(zephyr_display), width)
+#define SCREEN_HEIGHT DT_PROP(DT_CHOSEN(zephyr_display), height)
+#define ROWS_PER_WRITE 8
+
+BUILD_ASSERT(SCREEN_HEIGHT % ROWS_PER_WRITE == 0);
+
+static const struct device *const tft = DEVICE_DT_GET(DT_CHOSEN(zephyr_display));
+static uint16_t pixels[SCREEN_WIDTH * ROWS_PER_WRITE] __aligned(4);
+
+static const uint16_t colors[] = {TFT_RED, TFT_GREEN, TFT_BLUE, TFT_YELLOW, TFT_CYAN, TFT_MAGENTA};
+
+void fillScreen(uint16_t color) {
+    for (uint16_t &pixel : pixels) {
+        pixel = sys_cpu_to_be16(color);
+    }
+
+    struct display_buffer_descriptor block = {};
+    block.buf_size = sizeof(pixels);
+    block.width = SCREEN_WIDTH;
+    block.height = ROWS_PER_WRITE;
+    block.pitch = SCREEN_WIDTH;
+
+    for (int row = 0; row < SCREEN_HEIGHT; row += ROWS_PER_WRITE) {
+        display_write(tft, 0, row, &block, pixels);
+    }
 }
 
-void initDisplay(bool SD_enable){
-    // Set all chip selects high to avoid bus contention during initialisation of each peripheral
-    digitalWrite(22, HIGH); // Touch controller chip select (if used)
-    digitalWrite(15, HIGH); // TFT screen chip select
-    digitalWrite( 5, HIGH); // SD card chips select, must use GPIO 5 (ESP32 SS)
+void rotateColors() {
+    static uint8_t colorIndex = 0;
+    fillScreen(colors[colorIndex]);
+    colorIndex = (colorIndex + 1) % ARRAY_SIZE(colors);
+}
 
-    tft.begin();
-    tft.setRotation(1);  // Somehow important to have an odd rotation number
-                          //Display does not work properly if you do not set this and initialise the SD card
-    tft.fillScreen(TFT_CYAN);
+void initDisplay(bool SD_enable) {
+    if (!device_is_ready(tft)) {
+        LOG_ERR("Display not ready");
+        return;
+    }
+
+    display_blanking_off(tft);
+    fillScreen(TFT_CYAN);
 
     if (!SD_enable) {
-      Serial.println("Display initialized without SD card.");
-      return;
+        LOG_INF("Display initialized without SD card.");
+        return;
     }
 
-    if (!SD.begin(5, tft.getSPIinstance())) {
-      Serial.println("Card Mount Failed");
-      return;
-    }
-    uint8_t cardType = SD.cardType();
-  
-    if (cardType == CARD_NONE) {
-      Serial.println("No SD card attached");
-      return;
-    }
-  
-    Serial.print("SD Card Type: ");
-    if (cardType == CARD_MMC) {
-      Serial.println("MMC");
-    } else if (cardType == CARD_SD) {
-      Serial.println("SDSC");
-    } else if (cardType == CARD_SDHC) {
-      Serial.println("SDHC");
-    } else {
-      Serial.println("UNKNOWN");
+    if (mountTftSdCard() != 0) {
+        return;
     }
 
-    // // Check if frame files need to be created from text
-    // bool needsConversion = false;
-    // for (int i = 0; i < 14; i++) {
-    //   sprintf(currentFramePath, FRAME_FILE_PATTERN, i);
-    //   if (!SD.exists(currentFramePath)) {
-    //     needsConversion = true;
-    //     break;
-    //   }
-    // }
-
-    // // Convert the text animation to individual binary frame files if needed
-    // if (needsConversion && SD.exists("/bsr/som.txt")) {
-    //   Serial.println("Creating individual binary frame files...");
-    //   convertTextToBinaryFrames("/bsr/som.txt");
-    // }
-  
-    uint64_t cardSize = SD.cardSize() / (1024 * 1024);
-    Serial.printf("SD Card Size: %lluMB\n", cardSize);
-  
-    // countAvailableFrames();
-    // Serial.printf("Total frames available: %d\n", totalFrames);
-
-    Serial.println("Initialization done.");
+    LOG_INF("Initialization done.");
 }

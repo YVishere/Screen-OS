@@ -1,35 +1,69 @@
 #include "SD_intf.h"
+#include "IOManagement.h"
 
-static const char *MOUNT_POINT = "/sdcard";
+#include <esp_rom_gpio.h>
+#include <ff.h>
+#include <soc/gpio_sig_map.h>
+#include <stdint.h>
 
-esp_err_t init_sdmmc_idf(bool use1Bit) {
-    // Recommend external pull-ups; enable internal as a helper
-    gpio_pullup_en(GPIO_NUM_2);
-    gpio_pullup_en(GPIO_NUM_4);
-    gpio_pullup_en(GPIO_NUM_12);
-    gpio_pullup_en(GPIO_NUM_13);
-    gpio_pullup_en(GPIO_NUM_15);
+#include <zephyr/fs/fs.h>
+#include <zephyr/logging/log.h>
+#include <zephyr/storage/disk_access.h>
 
-    sdmmc_host_t host = SDMMC_HOST_DEFAULT();
-    host.max_freq_khz = SDMMC_FREQ_DEFAULT; // e.g., 20000–40000; tune per board
+LOG_MODULE_REGISTER(SD_intf, LOG_LEVEL_INF);
 
-    sdmmc_slot_config_t slot_config = SDMMC_SLOT_CONFIG_DEFAULT();
-    slot_config.width = use1Bit ? 1 : 4; // 4-bit requires D1/D2/D3 wired
+#define BYTES_PER_MB    (1024 * 1024)
+#define MAX_SDSC_MB     2048
+#define GPIO1_FIRST_PIN 32
 
-    esp_vfs_fat_sdmmc_mount_config_t mount_config = {
-        .format_if_mount_failed = false,
-        .max_files = 5,
-        .allocation_unit_size = 16 * 1024
-    };
+struct SdSlot {
+    const char *diskName;
+    const char *mountPoint;
+    FATFS fatFilesystem;
+    struct fs_mount_t mount;
+};
 
-    sdmmc_card_t *card;
-    esp_err_t ret = esp_vfs_fat_sdmmc_mount(MOUNT_POINT, &host, &slot_config, &mount_config, &card);
-    
-    if (ret != ESP_OK) {
-        printf("Failed to mount SDMMC: %s\n", esp_err_to_name(ret));
-        return ret;
+static SdSlot holderSlot = {"SD", "/SD:"};
+static SdSlot tftSlot = {"SD2", "/SD2:"};
+
+static void connectCardDetectToSdController() {
+    const bool invertBecauseControllerExpectsLowWhenPresent = true;
+    esp_rom_gpio_connect_in_signal(GPIO1_FIRST_PIN + SD_DETECT.pin, HOST_CARD_DETECT_N_2_IDX,
+                                   invertBecauseControllerExpectsLowWhenPresent);
+}
+
+static void printSdCardInfo(const SdSlot &slot) {
+    uint32_t sectorCount = 0;
+    uint32_t sectorSize = 0;
+    disk_access_ioctl(slot.diskName, DISK_IOCTL_GET_SECTOR_COUNT, &sectorCount);
+    disk_access_ioctl(slot.diskName, DISK_IOCTL_GET_SECTOR_SIZE, &sectorSize);
+
+    const uint32_t cardSizeMb = (uint64_t)sectorCount * sectorSize / BYTES_PER_MB;
+    LOG_INF("SD card type: %s", cardSizeMb > MAX_SDSC_MB ? "SDHC" : "SDSC");
+    LOG_INF("SD card size: %u MB", cardSizeMb);
+}
+
+static int mountSdCard(SdSlot &slot) {
+    slot.mount.type = FS_FATFS;
+    slot.mount.mnt_point = slot.mountPoint;
+    slot.mount.fs_data = &slot.fatFilesystem;
+    slot.mount.storage_dev = (void *)slot.diskName;
+
+    const int error = fs_mount(&slot.mount);
+    if (error) {
+        LOG_ERR("Card mount failed at %s: %d", slot.mountPoint, error);
+        return error;
     }
 
-    sdmmc_card_print_info(stdout, card);
-    return ESP_OK;
+    printSdCardInfo(slot);
+    return 0;
+}
+
+int mountHolderSdCard() {
+    connectCardDetectToSdController();
+    return mountSdCard(holderSlot);
+}
+
+int mountTftSdCard() {
+    return mountSdCard(tftSlot);
 }
