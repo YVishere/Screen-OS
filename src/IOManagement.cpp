@@ -1,6 +1,7 @@
 #include "IOManagement.h"
 
 #include <zephyr/drivers/i2c.h>
+#include <zephyr/kernel.h>
 #include <zephyr/logging/log.h>
 
 LOG_MODULE_REGISTER(IOManagement, LOG_LEVEL_INF);
@@ -24,10 +25,10 @@ static const struct device *const i2cBus = DEVICE_DT_GET(DT_NODELABEL(i2c0));
 static const struct gpio_dt_spec expanderInterrupt = GPIO_DT_SPEC_GET(ZEPHYR_USER_NODE, expander_int_gpios);
 static struct gpio_callback expanderInterruptCallback;
 
-volatile bool buttonIoExpanderIntFlag = false;
+K_SEM_DEFINE(expanderInterruptSignal, 0, 1);
 
 static void buttonIoExpanderISR(const struct device *port, struct gpio_callback *callback, uint32_t pins) {
-    buttonIoExpanderIntFlag = true;
+    k_sem_give(&expanderInterruptSignal);
 }
 
 static void scanI2cBus() {
@@ -97,13 +98,15 @@ void initIO() {
 }
 
 uint8_t readButtonIoExpander() {
-    buttonIoExpanderIntFlag = false;
-
     const uint8_t inputsAtInterrupt = readExpanderRegister(INTCAP_REG);
     const uint8_t currentInputs = readExpanderRegister(GPIO_REG);
     LOG_INF("Expander inputs: 0x%02X at interrupt, 0x%02X now", inputsAtInterrupt, currentInputs);
 
     return currentInputs;
+}
+
+void waitForButtonIoExpanderInterrupt() {
+    k_sem_take(&expanderInterruptSignal, K_FOREVER);
 }
 
 ButtonState readButton(const struct gpio_dt_spec &button) {

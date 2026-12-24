@@ -3,5 +3,6 @@
 
 int mountHolderSdCard();
 int mountTftSdCard();
+const char *getSdMountPoint();
 
 #endif

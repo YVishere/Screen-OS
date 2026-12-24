@@ -12,6 +12,11 @@ target_sources(app
     PRIVATE 
         src/main.cpp
         src/IOManagement.cpp
-        src/display.cpp
         src/SD_intf.cpp
+        src/inputs.cpp
+        src/display/display.cpp
+        src/display/text.cpp
+        src/display/fps.cpp
+        src/display/fileBrowser.cpp
+        src/display/fileViewer.cpp
 )

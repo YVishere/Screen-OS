@@ -24,10 +24,9 @@ typedef enum {
     BUTTON_RELEASED
 } ButtonState;
 
-extern volatile bool buttonIoExpanderIntFlag;
-
 void initIO();
 uint8_t readButtonIoExpander();
+void waitForButtonIoExpanderInterrupt();
 ButtonState readButton(const struct gpio_dt_spec &button);
 bool isSdCardDetected();
 int readJoystickAxis(const struct adc_dt_spec &axis);

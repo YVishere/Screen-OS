@@ -1,0 +1,8 @@
+#ifndef PRIORITIES_H
+#define PRIORITIES_H
+
+#define DIRECT_INPUT_PRIORITY 6
+#define IO_EXPANDER_PRIORITY  7
+#define DISPLAY_PRIORITY      10
+
+#endif

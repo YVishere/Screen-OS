@@ -25,6 +25,7 @@ struct SdSlot {
 
 static SdSlot holderSlot = {"SD", "/SD:"};
 static SdSlot tftSlot = {"SD2", "/SD2:"};
+static const char *mountedPath = nullptr;
 
 static void connectCardDetectToSdController() {
     const bool invertBecauseControllerExpectsLowWhenPresent = true;
@@ -55,6 +56,7 @@ static int mountSdCard(SdSlot &slot) {
         return error;
     }
 
+    mountedPath = slot.mountPoint;
     printSdCardInfo(slot);
     return 0;
 }
@@ -66,4 +68,8 @@ int mountHolderSdCard() {
 
 int mountTftSdCard() {
     return mountSdCard(tftSlot);
+}
+
+const char *getSdMountPoint() {
+    return mountedPath;
 }

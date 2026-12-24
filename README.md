@@ -12,6 +12,29 @@ From the `zephyr-docker-image` folder, run:
 
 Use the full board name, because the ESP32 has two cores. Everything runs on the first one (`procpu`).
 
+## Using the screen
+
+The screen shows the files on the SD card, with the current FPS in the top right corner.
+
+| Input | In a folder | In an open file |
+|-------|-------------|-----------------|
+| Joystick 1 up/down | Move the selection | Change page |
+| OK | Open the folder or file | |
+| BACK | Go to the previous folder | Close the file |
+
+Set `DEBUG_LOOP` to 1 in `inc/debug.h` to cycle the screen colors and print the inputs to the serial port instead.
+
+## Threads
+
+A lower number means a higher priority. Change them in `inc/priorities.h`, or in `prj.conf` for logging.
+
+| Thread | Priority |
+|--------|----------|
+| Joysticks and buttons, with a 20 ms debounce | 6 |
+| IO expander | 7 |
+| Logging | 8 |
+| Display | 10 |
+
 ## Pins
 
 To change a pin, edit `app.overlay`.
@@ -24,8 +47,8 @@ To change a pin, edit `app.overlay`.
 | Joystick 2 H | 27 |
 | Joystick 2 V | 26 |
 | Joystick 2 button | 34 |
-| OK | 36 |
-| BACK | 39 |
+| OK | 39 |
+| BACK | 36 |
 | I2C SDA | 21 |
 | I2C SCL | 22 |
 | IO expander interrupt | 16 |

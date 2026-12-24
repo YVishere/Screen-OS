@@ -1,96 +1,33 @@
 #include "IOManagement.h"
 #include "SD_intf.h"
 #include "debug.h"
-#include "display.h"
-
-#include <stdlib.h>
+#include "display/display.h"
+#include "display/fileBrowser.h"
+#include "display/fps.h"
+#include "inputs.h"
+#include "priorities.h"
 
 #include <zephyr/kernel.h>
 #include <zephyr/logging/log.h>
 
 LOG_MODULE_REGISTER(main, LOG_LEVEL_INF);
 
-#define JOYSTICK_CHANGE_THRESHOLD 100
-#define LOOP_DELAY_MS             10
-#define DISPLAY_STACK_SIZE        2048
-#define DISPLAY_PRIORITY          10
-
-struct JoystickPositions {
-    int joy1H;
-    int joy1V;
-    int joy2H;
-    int joy2V;
-};
-
-struct Button {
-    const char *name;
-    const struct gpio_dt_spec &pin;
-    ButtonState previousState;
-};
-
-static JoystickPositions readJoysticks() {
-    return {
-        readJoystickAxis(JOY1_H),
-        readJoystickAxis(JOY1_V),
-        readJoystickAxis(JOY2_H),
-        readJoystickAxis(JOY2_V),
-    };
-}
-
-static bool axisMoved(int current, int previous) {
-    return abs(current - previous) > JOYSTICK_CHANGE_THRESHOLD;
-}
-
-static bool joysticksMoved(const JoystickPositions &current, const JoystickPositions &previous) {
-    return axisMoved(current.joy1H, previous.joy1H) || axisMoved(current.joy1V, previous.joy1V) ||
-           axisMoved(current.joy2H, previous.joy2H) || axisMoved(current.joy2V, previous.joy2V);
-}
-
-static void reportJoystickMovement(uint8_t expanderInputs) {
-    static JoystickPositions lastReported = {};
-
-    const JoystickPositions current = readJoysticks();
-    if (!joysticksMoved(current, lastReported)) {
-        return;
-    }
-
-    lastReported = current;
-    LOG_INF("Joy1 H: %d V: %d | Joy2 H: %d V: %d | Buttons: 0x%02X",
-            current.joy1H, current.joy1V, current.joy2H, current.joy2V, expanderInputs);
-}
-
-static void reportButtonChanges() {
-    static Button buttons[] = {
-        {"JOY1", JOY1_BUTTON, BUTTON_RELEASED},
-        {"JOY2", JOY2_BUTTON, BUTTON_RELEASED},
-        {"SW_OK", SW_OK, BUTTON_RELEASED},
-        {"SW_BACK", SW_BACK, BUTTON_RELEASED},
-    };
-
-    for (Button &button : buttons) {
-        const ButtonState currentState = readButton(button.pin);
-        if (currentState != button.previousState) {
-            button.previousState = currentState;
-            LOG_INF("%s Button: %s", button.name, currentState == BUTTON_PRESSED ? "PRESSED" : "RELEASED");
-        }
-    }
-}
-
-static void runDebugLoop() {
-    static uint8_t expanderInputs = readButtonIoExpander();
-
-    if (buttonIoExpanderIntFlag) {
-        expanderInputs = readButtonIoExpander();
-    }
-
-    reportJoystickMovement(expanderInputs);
-    reportButtonChanges();
-}
+#define FRAME_DELAY_MS     10
+#define DISPLAY_STACK_SIZE 4096
 
 static void runDisplayLoop(void *, void *, void *) {
+    if (!DEBUG_LOOP) {
+        startFileBrowser();
+    }
+
     while (true) {
-        rotateColors();
-        k_msleep(LOOP_DELAY_MS);
+        if (DEBUG_LOOP) {
+            rotateColors();
+        } else {
+            updateFileBrowser();
+        }
+        drawFps();
+        k_msleep(FRAME_DELAY_MS);
     }
 }
 
@@ -108,14 +45,7 @@ int main() {
         initDisplay(true);
     }
 
-#if DEBUG_LOOP
+    startInputThreads();
     k_thread_start(displayThread);
-#endif
-
-    while (true) {
-#if DEBUG_LOOP
-        runDebugLoop();
-#endif
-        k_msleep(LOOP_DELAY_MS);
-    }
+    return 0;
 }

@@ -12,8 +12,8 @@
 		io-channel-names = "joy1_h", "joy1_v", "joy2_h", "joy2_v";
 		joy1-button-gpios = <&gpio0 0 GPIO_ACTIVE_LOW>;
 		joy2-button-gpios = <&gpio1 2 GPIO_ACTIVE_LOW>;
-		sw-ok-gpios = <&gpio1 4 GPIO_ACTIVE_LOW>;
-		sw-back-gpios = <&gpio1 7 GPIO_ACTIVE_LOW>;
+		sw-ok-gpios = <&gpio1 7 GPIO_ACTIVE_LOW>;
+		sw-back-gpios = <&gpio1 4 GPIO_ACTIVE_LOW>;
 		sd-detect-gpios = <&gpio1 3 GPIO_ACTIVE_HIGH>;
 		expander-int-gpios = <&gpio0 16 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
 	};
